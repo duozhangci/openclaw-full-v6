@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # OpenClaw Backend - FastAPI
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: openclaw-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend-data:/app/data
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL:-http://supabase:8000}
+      - SUPABASE_KEY=${SUPABASE_KEY:-}
+      - VECTOR_DIM=768
+      - LOG_LEVEL=info
+    depends_on:
+      - supabase-db
+    restart: unless-stopped
+    networks:
+      - openclaw-net
+
+  # ============================================
+  # Supabase PostgreSQL (pgvector)
+  # ============================================
+  supabase-db:
+    image: supabase/postgres:15.6.1.63
+    container_name: openclaw-supabase-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - supabase-db-data:/var/lib/postgresql/data
+      - ./supabase/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openclaw_secret}
+      POSTGRES_DB: openclaw
+    restart: unless-stopped
+    networks:
+      - openclaw-net
+
+  # ============================================
+  # Supabase Auth (GoTrue)
+  # ============================================
+  supabase-auth:
+    image: supabase/gotrue:v2.158.1
+    container_name: openclaw-supabase-auth
+    ports:
+      - "9999:9999"
+    environment:
+      GOTRUE_API_EXTERNAL_URL: ${GOTRUE_URL:-http://localhost:9999}
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-openclaw_secret}@supabase-db:5432/openclaw
+      GOTRUE_SITE_URL: ${SITE_URL:-http://localhost:3000}
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-here}
+    depends_on:
+      - supabase-db
+    restart: unless-stopped
+    networks:
+      - openclaw-net
+
+  # ============================================
+  # Supabase REST (PostgREST)
+  # ============================================
+  supabase-rest:
+    image: postgrest/postgrest:v12.0.2
+    container_name: openclaw-supabase-rest
+    ports:
+      - "3000:3000"
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:-openclaw_secret}@supabase-db:5432/openclaw
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-here}
+    depends_on:
+      - supabase-db
+    restart: unless-stopped
+    networks:
+      - openclaw-net
+
+volumes:
+  backend-data:
+  supabase-db-data:
+
+networks:
+  openclaw-net:
+    driver: bridge

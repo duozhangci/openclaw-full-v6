@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "OpenClaw",
+    "slug": "openclaw-full-v6",
+    "version": "6.3.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0a0a1a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.openclaw.fullv6"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0a1a"
+      },
+      "package": "com.openclaw.fullv6"
+    },
+    "extra": {
+      "supabaseUrl": "YOUR_SUPABASE_URL",
+      "supabaseAnonKey": "YOUR_SUPABASE_ANON_KEY",
+      "apiBaseUrl": "http://192.168.1.22:8000"
+    }
+  }
+}
